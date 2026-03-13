@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baobao Peace Application - Prototype</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel for JSX/TSX compilation in browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Google Fonts (Optional for better look) -->
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Sarabun', sans-serif; }
+        /* Custom scrollbar for better simulation experience */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-200">
+    <div id="root"></div>
+
+    <script type="text/babel" data-presets="react,typescript">
+        const { useState, useEffect, useMemo, useCallback, forwardRef, useRef } = React;
+
+        // --- 0. ICON POLYFILLS (Replaces lucide-react imports) ---
+        // Creating lightweight wrapper for Icons to work without build step
+        const IconWrapper = ({ children, size = 24, className, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+                {children}
+            </svg>
+        );
+
+        const Loader2 = (props) => <IconWrapper {...props} className={`animate-spin ${props.className || ''}`}><path d="M21 12a9 9 0 1 1-6.219-8.56" /></IconWrapper>;
+        const Check = (props) => <IconWrapper {...props}><polyline points="20 6 9 17 4 12" /></IconWrapper>;
+        const AlertTriangle = (props) => <IconWrapper {...props}><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></IconWrapper>;
+        const X = (props) => <IconWrapper {...props}><path d="M18 6 6 18" /><path d="m6 6 12 12" /></IconWrapper>;
+        const ChevronDown = (props) => <IconWrapper {...props}><path d="m6 9 6 6 6-6" /></IconWrapper>;
+        const Plus = (props) => <IconWrapper {...props}><path d="M5 12h14" /><path d="M12 5v14" /></IconWrapper>;
+        const Trash2 = (props) => <IconWrapper {...props}><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /></IconWrapper>;
+        const Search = (props) => <IconWrapper {...props}><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></IconWrapper>;
+        const Plug = (props) => <IconWrapper {...props}><path d="M12 22v-5" /><path d="M9 8V2" /><path d="M15 8V2" /><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" /></IconWrapper>;
+        const Bell = (props) => <IconWrapper {...props}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></IconWrapper>;
+        const User = (props) => <IconWrapper {...props}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></IconWrapper>;
+        const Phone = (props) => <IconWrapper {...props}><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></IconWrapper>;
+        const Activity = (props) => <IconWrapper {...props}><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></IconWrapper>;
+        const Clock = (props) => <IconWrapper {...props}><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></IconWrapper>;
+        const ChevronRight = (props) => <IconWrapper {...props}><path d="m9 18 6-6-6-6" /></IconWrapper>;
+        const Home = (props) => <IconWrapper {...props}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></IconWrapper>;
+        const Settings = (props) => <IconWrapper {...props}><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></IconWrapper>;
+        const Shield = (props) => <IconWrapper {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></IconWrapper>;
+        const ArrowLeft = (props) => <IconWrapper {...props}><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></IconWrapper>;
+        const Footprints = (props) => <IconWrapper {...props}><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 11 3.8 11 8c0 1.25-.51 2-1.5 2h-.5c-1.11 0-2 .89-2 2v4.5" /><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 13 7.8 13 12c0 1.25.51 2 1.5 2h.5c1.11 0 2 .89 2 2v4.5" /></IconWrapper>;
+        const DoorOpen = (props) => <IconWrapper {...props}><path d="M13 4h3a2 2 0 0 1 2 2v14" /><path d="M2 20h3" /><path d="M13 20h9" /><path d="M10 12v.01" /><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z" /></IconWrapper>;
+        const AlertCircle = (props) => <IconWrapper {...props}><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></IconWrapper>;
+        const PhoneCall = (props) => <IconWrapper {...props}><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /><path d="M14.05 2a9 9 0 0 1 8 7.94" /><path d="M14.05 6A5 5 0 0 1 18 10" /></IconWrapper>;
+        const Lock = (props) => <IconWrapper {...props}><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></IconWrapper>;
+        const LogIn = (props) => <IconWrapper {...props}><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /><polyline points="10 17 15 12 10 7" /><line x1="15" y1="12" x2="3" y2="12" /></IconWrapper>;
+        const Headset = (props) => <IconWrapper {...props}><path d="M3 11v3a8 8 0 0 0 8 8h3a6 6 0 0 0 0-12H8" /><path d="M3 11v-3a9 9 0 0 1 18 0v3" /><circle cx="17" cy="16" r="3" /></IconWrapper>;
+        const Building = (props) => <IconWrapper {...props}><rect x="4" y="2" width="16" height="20" rx="2" ry="2" /><path d="M9 22v-4h6v4" /><path d="M8 6h.01" /><path d="M16 6h.01" /><path d="M12 6h.01" /><path d="M12 10h.01" /><path d="M12 14h.01" /><path d="M16 10h.01" /><path d="M16 14h.01" /><path d="M8 10h.01" /><path d="M8 14h.01" /></IconWrapper>;
+        const Siren = (props) => <IconWrapper {...props}><path d="M7 12a5 5 0 0 1 5-5v0a5 5 0 0 1 5 5v6H7v-6Z" /><path d="M5 20a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2H5v-2Z" /><path d="M21 12h1" /><path d="M18.5 4.5 18 5" /><path d="M2 12h1" /><path d="M12 2v1" /><path d="m4.929 4.929.707.707" /><path d="M12 12v6" /></IconWrapper>;
+        const Zap = (props) => <IconWrapper {...props}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></IconWrapper>;
+        const HeartHandshake = (props) => <IconWrapper {...props}><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /><path d="M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08v0c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.15-.26c.48.26.86.69.97 1.21.2.9-.25 1.85-.87 2.45l-4.55 4.35" /></IconWrapper>;
+        const Accessibility = (props) => <IconWrapper {...props}><circle cx="16" cy="4" r="1" /><path d="m18 19 1-7-6 1" /><path d="m5 8 3-3 5.5 3-2.36 4.68" /><path d="M8 14v9" /><path d="M16 19h6" /></IconWrapper>;
+        const Radio = (props) => <IconWrapper {...props}><circle cx="12" cy="12" r="2" /><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14" /></IconWrapper>;
+        const Coffee = (props) => <IconWrapper {...props}><path d="M17 8h1a4 4 0 1 1 0 8h-1" /><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" /><line x1="6" y1="1" x2="6" y2="4" /><line x1="10" y1="1" x2="10" y2="4" /><line x1="14" y1="1" x2="14" y2="4" /></IconWrapper>;
+        const Stethoscope = (props) => <IconWrapper {...props}><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3" /><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4" /><circle cx="20" cy="10" r="2" /></IconWrapper>;
+
+        /**
+         * ============================================================================
+         * SECTION 1: BAOBAO UI LIBRARY V4 (THEMED EDITION: SAGE & CORAL)
+         * ============================================================================
+         */
+
+        // --- 1.0 ICON REGISTRY (Pure UI Mapping) ---
+        const ICON_REGISTRY = {
+          Siren, Home, Building, User, HeartHandshake, Accessibility, Clock, Plug, Phone, Bell, Activity, Stethoscope, Coffee, AlertTriangle
+        };
+
+        // --- 1.1 DESIGN TOKENS & THEME CONFIGURATION ---
+        const THEME_CONFIG = {
+          colors: {
+            primary: '#84A98C', // Sage Green
+            danger: '#E76F51',  // Coral Red
+            surface: '#FDFBF7', // Cream
+            slate900: '#0f172a',
+          }
+        };
+
+        const THEME_CLASSES = {
+          // Primary (Sage)
+          bgPrimary: `bg-[#84A98C]`,
+          bgPrimarySoft: `bg-[#84A98C]/10`,
+          textPrimary: `text-[#84A98C]`,
+          borderPrimary: `border-[#84A98C]`,
+          ringPrimary: `focus:ring-[#84A98C]`,
+          bgGradientPrimary: `from-[#84A98C] to-[#6b8c73]`,
+          
+          // Danger (Coral Red)
+          bgDanger: `bg-[#E76F51]`,
+          bgDangerSoft: `bg-[#E76F51]/10`,
+          textDanger: `text-[#E76F51]`,
+          borderDanger: `border-[#E76F51]`,
+          ringDanger: `focus:ring-[#E76F51]`,
+          shadowDanger: `shadow-[#E76F51]/30`,
+          bgGradientDanger: `from-[#E76F51] to-[#c95d42]`,
+
+          // Utility
+          bgSurface: `bg-[#FDFBF7]`,
+          textMain: `text-[#527059]`, 
+        };
+
+        // --- 1.2 CONFIGURATION & CONSTANTS ---
+        const APP_ASSETS = {
+          logo: "https://res.cloudinary.com/dmtmyh1hg/image/upload/v1770406133/App_Logo/baojai.png",
+          deviceNo1: "https://res.cloudinary.com/dmtmyh1hg/image/upload/v1770407876/temp/baojaino1.png",
+          commTea: "https://res.cloudinary.com/dmtmyh1hg/image/upload/v1768539222/temp/sleepingCat.png",
+          commGarden: "https://res.cloudinary.com/dmtmyh1hg/image/upload/v1768539222/temp/babyHiFive.png",
+          commSecurity: "https://res.cloudinary.com/dmtmyh1hg/image/upload/v1768539224/temp/Gemini_Generated_Image_id5a0hid5a0hid5a_wnhw7f.png",
+        };
+
+        const APP_CONFIG = {
+          timeouts: {
+            alertAutoResolve: 20000,
+            callSimulation: 2000,
+            burglaryActivation: 2000,
+          },
+          contacts: {
+            emergency: { 
+              number: '1669', 
+              label: 'หน่วยฉุกเฉิน', 
+              iconName: 'Stethoscope', 
+              colorClass: THEME_CLASSES.textDanger, 
+              iconBg: 'bg-rose-50' 
+            },
+            police: { 
+              number: '191', 
+              label: 'แจ้งตำรวจ 191', 
+              iconName: 'Siren', 
+              colorClass: THEME_CLASSES.textDanger, 
+              iconBg: 'bg-rose-50' 
+            },
+            hub: { 
+              number: '02-111-1111', 
+              label: 'Local Hub', 
+              iconName: 'Home',
+              colorClass: THEME_CLASSES.textMain, 
+              iconBg: THEME_CLASSES.bgPrimarySoft 
+            },
+            hq: { 
+              number: '02-999-9999', 
+              label: 'สำนักงานใหญ่', 
+              iconName: 'Building',
+              colorClass: THEME_CLASSES.textMain, 
+              iconBg: THEME_CLASSES.bgPrimarySoft 
+            },
+            caregiver: { 
+              label: 'ผู้ดูแล', 
+              iconName: 'HeartHandshake',
+            },
+            patient: { 
+              label: 'ผู้ใช้งาน', 
+              iconName: 'User', 
+            },
+          },
+          ui: {
+            appName: 'เบาใจ Peace',
+            errors: {
+              duplicateName: 'ชื่อนี้ถูกใช้ไปแล้ว',
+              duplicateSn: 'S/N นี้ถูกใช้ไปแล้ว',
+              invalidPhone: 'รูปแบบเบอร์ไม่ถูกต้อง (เช่น 08xxxxxxxx)',
+            },
+            login: {
+              title: 'เข้าสู่ระบบ',
+              subtitle: 'Baobao Peace Application',
+              usernameLabel: 'ชื่อผู้ใช้',
+              passwordLabel: 'รหัสผ่าน',
+              usernamePlaceholder: 'Username',
+              passwordPlaceholder: 'Password',
+              submitButton: 'เข้าสู่ระบบ',
+            },
+            home: {
+              statusNormalTitle: (name) => `${name} ปกติดี`,
+              statusNormalDesc: 'อัปเดต: เมื่อสักครู่',
+              statusCriticalTitle: 'ผู้ใช้เปิดโหมดโจรกรรม',
+              statusCriticalDescSelf: 'ระบบกำลังทำงาน...',
+              statusCriticalDescCaregiver: 'การโทรหาอาจทำให้เกิดอันตรายได้',
+              labelLastUpdate: 'เวลา',
+            },
+            history: {
+              title: 'ประวัติกิจกรรม',
+              logFall: 'ตรวจพบการล้ม',
+              logBurglary: 'เปิดโหมดโจรกรรม',
+              logHubCheck: 'Local Hub ได้เข้าตรวจสอบแล้ว',
+              logSafe: (user) => `${user} ยืนยันเหตุการณ์ปกติ`,
+              logCheckin: (partner) => `เข้าใช้งานที่ ${partner}`,
+              logMovement: (room) => `เคลื่อนไหวในห้อง${room}`,
+            },
+            device: {
+              title: 'อุปกรณ์ของคุณ',
+              subtitle: 'จัดการเซนเซอร์ภายในบ้าน',
+              addButton: 'เพิ่มอุปกรณ์ใหม่',
+              modalAddTitle: 'เพิ่มอุปกรณ์',
+              modalEditTitle: 'แก้ไขอุปกรณ์',
+              labelModel: 'รุ่นอุปกรณ์',
+              labelName: 'ชื่ออุปกรณ์',
+              labelRoom: 'ห้องที่ติดตั้ง',
+              labelSn: 'Serial Number (S/N)',
+              placeholderName: 'ระบุชื่ออุปกรณ์',
+              placeholderRoom: 'ระบุห้อง',
+              placeholderSn: 'ดูที่หลังเครื่อง',
+              actionDelete: 'ลบอุปกรณ์',
+              actionSave: 'บันทึก',
+              actionAdd: 'เพิ่ม',
+              statusOnline: 'ทำงานปกติ',
+              statusOffline: 'ขาดการเชื่อมต่อ',
+            },
+            profile: {
+              title: 'บัญชีผู้ใช้',
+              contactButton: 'เบอร์ติดต่อฉุกเฉิน', 
+              privacyButton: 'ความเป็นส่วนตัว',
+              logoutButton: 'ออกจากระบบ',
+              modalContactTitle: 'เบอร์ติดต่อฉุกเฉิน',
+              labelPhone: 'เบอร์โทรศัพท์',
+              placeholderPhone: 'กรอกเบอร์โทรศัพท์',
+              actionSave: 'บันทึก',
+            },
+            alert: {
+              title: 'ตรวจพบการล้ม!',
+              location: 'สถานที่: ห้องน้ำ',
+              time: 'เวลา: 10:45 น.',
+              centerAck: 'ศูนย์รับทราบเหตุแล้ว กำลังประสานงาน',
+              callIncoming: 'กำลังโทรออก...',
+              checkButton: 'ฉันกำลังตรวจสอบ',
+              safeButton: (name) => `${name} ไม่เป็นไร`,
+              selfSafeButton: 'ฉันไม่เป็นไร',
+              callPrefix: 'โทรหา', 
+            },
+            confirm: {
+              safeMessage: 'คุณต้องการยืนยันว่าทุกอย่างเรียบร้อยดีใช่หรือไม่ ?',
+              yes: 'ใช่',
+              no: 'ไม่ใช่',
+            },
+            contact: {
+              title: 'ติดต่อเจ้าหน้าที่', 
+            },
+            burglary: {
+              title: 'เปิดโหมดโจรกรรม ?',
+              desc: 'เปิดกล้องวงจรปิด และเครื่องบันทึกเสียงทั้งหมด ส่งข้อมูลไปยัง local hub ทันที และท่านไม่สามารถยกเลิกด้วยตนเอง',
+              disclaimer: '* หากไม่มีเหตุร้ายเกิดขึ้นจริง ท่านยอมรับที่จะจ่ายค่าเสียหายจากการดำเนินการทั้งหมด',
+              activeTitle: 'ระบบโจรกรรมทำงาน...',
+              activeDesc: 'โหมดนี้เป็นเตือนภัยสูงสุด เมื่อเปิดแล้ว จะไม่สามารถปิดได้เองจากฝั่งผู้ใช้ เจ้าหน้าที่ local hub กำลังส่งคนเข้าไปตรวจสอบยังบ้านของท่าน',
+              working: 'ระบบกำลังทำงาน',
+              actionCancel: 'ยกเลิก',
+              actionConfirm: 'ยืนยัน',
+            },
+            community: {
+              title: 'ชุมชนเบาใจ',
+              section1: 'กิจกรรมในชุมชน',
+              section2: 'ประกาศจากเบาใจ',
+              items1: [
+                { id: 'c1', title: 'โรงน้ำชาอาลี้', sub: 'เวลา 12:00น. พรุ่งนี้', desc: 'กิจกรรม ชมงานพู่กันจีน', isAnnouncement: false, image: APP_ASSETS.commTea },
+                { id: 'c2', title: 'สวนชมจันทร์', sub: 'เวลา 18:00น. พรุ่งนี้', desc: 'กิจกรรม งานเทศกาลดูไฟ', isAnnouncement: false, image: APP_ASSETS.commGarden },
+              ],
+              items2: [
+                { id: 'a1', title: 'โหมดโจรกรรม (Premium)', sub: 'ปกป้องสูงสุด', desc: 'เมื่อถูกโจรกรรม', isAnnouncement: true, image: APP_ASSETS.commSecurity },
+                { id: 'a2', title: 'กล้องวงจรปิด', sub: 'ปกป้องสูงสุด', desc: '', isAnnouncement: true, image: APP_ASSETS.commSecurity },
+              ],
+              callHqButton: 'โทรหาสำนักงานใหญ่',
+              modalDetailSuffix: '...รายละเอียดเพิ่มเติม',
+            },
+            simulator: {
+              title: 'system',
+              subtitle: 'Environment Control Panel',
+              labelCurrentUser: 'caregiver',
+              placeholderCurrentUser: 'Empty = Logout',
+              labelLookFor: 'patient',
+              labelCaregiverPhone: 'Caregiver Phone',
+              labelPatientPhone: 'Patient Phone',
+              sectionPremium: 'Premium Feature',
+              labelBurglaryToggle: 'Enable Burglary Mode',
+              sectionStatus: 'Set Status',
+              statusNormal: 'ปกติ',
+              statusAlert: 'ฉุกเฉิน',
+              statusCritical: 'CRITICAL (Burglary)',
+              sectionPartner: 'Partner Checkin',
+              sectionDetect: 'Detect User',
+              btnDetect1: 'device-1-detect',
+              btnDetect2: 'device-2-detect',
+            },
+            actionCall: (target) => `โทรหา${target}`,
+            actionContact: (target) => `ติดต่อ${target}`,
+          },
+          partners: ['Partner-1', 'Partner-2']
+        };
+
+        const UI_STYLES = {
+          button: {
+            base: "inline-flex items-center justify-center rounded-xl font-medium transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]",
+            variants: {
+              primary: `${THEME_CLASSES.bgPrimary} text-white hover:opacity-90 focus:ring-[#84A98C] shadow-sm hover:shadow`,
+              secondary: "bg-white text-slate-700 border border-slate-200 hover:bg-[#FDFBF7] hover:text-slate-900 focus:ring-slate-200",
+              ghost: `text-slate-600 hover:${THEME_CLASSES.bgPrimarySoft} hover:${THEME_CLASSES.textPrimary}`,
+              danger: `${THEME_CLASSES.bgDanger} text-white hover:opacity-90 border ${THEME_CLASSES.borderDanger} shadow-md`,
+              outline: `border-2 border-slate-200 text-slate-600 hover:${THEME_CLASSES.borderPrimary} hover:${THEME_CLASSES.textPrimary} hover:bg-white`
+            },
+            sizes: {
+              sm: "h-9 px-3 text-xs gap-1.5",
+              md: "h-11 px-5 text-sm gap-2",
+              lg: "h-14 px-8 text-lg gap-2.5",
+              icon: "h-10 w-10 p-0"
+            }
+          },
+          input: {
+            base: "flex w-full rounded-xl border bg-white px-4 py-3 text-[#000] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 transition-all font-sans leading-relaxed",
+            variants: {
+              normal: `border-slate-200 focus:${THEME_CLASSES.borderPrimary} focus:ring-[#84A98C]/20`,
+              error: `${THEME_CLASSES.borderDanger} focus:ring-[#E76F51]/20 ${THEME_CLASSES.textDanger}`
+            },
+            sizes: {
+              default: "h-12",
+              textarea: "min-h-[100px] w-full h-full resize-none"
+            }
+          },
+          badge: {
+            base: "inline-flex items-center rounded-full border font-medium",
+            intents: {
+              neutral: "bg-slate-100 text-slate-600 border-slate-200",
+              brand: `${THEME_CLASSES.bgPrimarySoft} ${THEME_CLASSES.textMain} ${THEME_CLASSES.borderPrimary}/20`,
+              success: `${THEME_CLASSES.bgPrimary} text-white border-transparent`,
+              warning: "bg-amber-50 text-amber-700 border-amber-200",
+              error: `${THEME_CLASSES.bgDangerSoft} text-[#c95d42] ${THEME_CLASSES.borderDanger}/20`,
+            },
+            sizes: {
+              sm: "px-2 py-0.5 text-[10px]",
+              md: "px-3 py-1 text-xs"
+            }
+          },
+          card: {
+            base: "bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden flex flex-col h-full transition-all hover:border-[#84A98C]/30",
+            header: "px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-4 bg-[#FDFBF7]/50 min-h-[56px] shrink-0",
+            headerTitle: "font-semibold text-slate-700 flex items-center gap-2",
+            body: "p-5 flex-1 min-h-0 relative",
+            bodyNoPadding: "flex-1 min-h-0 relative",
+            overlayDisabled: "opacity-50 pointer-events-none"
+          },
+          pageHeader: {
+            base: "flex flex-col md:flex-row justify-between gap-4 w-full border-b border-slate-200 px-6 py-5 shrink-0 bg-[#FDFBF7]",
+            iconContainer: `w-12 h-12 ${THEME_CLASSES.bgPrimary} rounded-xl flex items-center justify-center text-white font-bold shadow-lg shadow-[#84A98C]/20`,
+            title: "text-xl font-bold text-slate-800 leading-tight flex items-center gap-3",
+            subtitle: "text-sm text-slate-500 font-medium"
+          },
+          simulator: {
+            panel: "hidden md:block w-80 bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-2xl text-slate-200 shrink-0",
+            label: "text-xs text-slate-400 block mb-1",
+            input: "w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-white focus:border-[#84A98C] focus:outline-none placeholder:text-slate-600",
+            sectionTitle: "text-xs text-slate-400 block mb-2 uppercase font-bold tracking-wider",
+            buttonBase: "py-3 rounded-lg text-sm font-bold transition-all border",
+            buttonNormal: "bg-slate-900 text-slate-500 border-slate-700 hover:border-[#84A98C]/50 hover:text-[#84A98C]",
+            buttonActiveNormal: `${THEME_CLASSES.bgPrimary} text-white ${THEME_CLASSES.borderPrimary} shadow-[0_0_15px_rgba(132,169,140,0.4)]`,
+            buttonActiveAlert: `${THEME_CLASSES.bgDanger} text-white ${THEME_CLASSES.borderDanger} shadow-[0_0_15px_rgba(231,111,81,0.4)] animate-pulse`,
+            buttonCritical: "w-full py-3 rounded-lg text-sm font-bold transition-all border",
+            buttonActiveCritical: `${THEME_CLASSES.bgDanger} text-white ${THEME_CLASSES.borderDanger} shadow-[0_0_15px_rgba(231,111,81,0.4)] animate-pulse`,
+            buttonInactiveCritical: "bg-slate-900 text-slate-500 border-slate-700 hover:border-red-500/50 hover:text-red-500",
+          },
+          components: {
+            actionCard: `w-full flex items-center gap-2 p-4 rounded-xl border border-slate-100 bg-white shadow-sm hover:${THEME_CLASSES.borderPrimary} transition-all active:scale-[0.98] cursor-pointer`,
+            alertOverlayButton: "w-full border-0 h-14 text-lg shadow-lg",
+            alertButtonPrimary: "bg-[#c04e32] text-white hover:bg-[#a8442b]", 
+            alertButtonGhost: "bg-transparent border-2 border-white text-white hover:bg-white/10 font-bold",
+          }
+        };
+
+        // --- 1.2 CORE UTILITIES ---
+        function cn(...classes) {
+          return classes.filter(Boolean).join(" ");
+        }
+
+        // Utility to generate unique ID (System Level fix for React keys)
+        const generateUniqueId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+
+        // --- 1.3 LIBRARY COMPONENTS (ATOMS & MOLECULES) ---
+        const Button = forwardRef(({ className, variant = 'primary', size = 'md', isLoading, leftIcon: L, rightIcon: R, children, ...props }, ref) => (
+          <button ref={ref} className={cn(UI_STYLES.button.base, UI_STYLES.button.variants[variant], UI_STYLES.button.sizes[size], className)} disabled={props.disabled || isLoading} {...props}>
+            {isLoading && <Loader2 className="animate-spin w-4 h-4" />} {!isLoading && L && <L className="w-4 h-4" />} {children} {!isLoading && R && <R className="w-4 h-4" />}
+          </button>
+        ));
+
+        const Input = forwardRef(({ className, hasError, ...props }, ref) => (
+          <input ref={ref} className={cn(UI_STYLES.input.base, UI_STYLES.input.sizes.default, hasError ? UI_STYLES.input.variants.error : UI_STYLES.input.variants.normal, className)} {...props} />
+        ));
+
+        const Select = forwardRef(({ className, options, placeholder, ...props }, ref) => (
+          <div className="relative w-full">
+            <select ref={ref} className={cn(UI_STYLES.input.base, UI_STYLES.input.sizes.default, "appearance-none cursor-pointer pr-10", className)} {...props}>
+              <option value="" disabled>{placeholder}</option>
+              {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+          </div>
+        ));
+
+        const FormControl = ({ label, error, required, helpText, children, className }) => (
+          <div className={cn("space-y-1.5", className)}>
+            {label && <label className="text-sm font-medium text-slate-700 flex items-center justify-between"><span>{label} {required && <span className={THEME_CLASSES.textDanger}>*</span>}</span></label>}
+            {children}
+            {helpText && !error && <p className="text-xs text-slate-500">{helpText}</p>}
+            {error && <p className={cn("text-xs flex items-center gap-1", THEME_CLASSES.textDanger)}><AlertTriangle className="w-3 h-3" /> {error}</p>}
+          </div>
+        );
+
+        const Card = ({ title, subtitle, action, children, noPadding, className, ...props }) => (
+          <div className={cn(UI_STYLES.card.base, className)} {...props}>
+            {(title || action) && <div className={UI_STYLES.card.header}><div><div className={UI_STYLES.card.headerTitle}>{title}</div>{subtitle && <p className="text-xs text-slate-500 mt-1">{subtitle}</p>}</div>{action && <div>{action}</div>}</div>}
+            <div className={cn(noPadding ? UI_STYLES.card.bodyNoPadding : UI_STYLES.card.body)}>{children}</div>
+          </div>
+        );
+
+        const DynamicIcon = ({ name, size, className }) => {
+            const IconComponent = ICON_REGISTRY[name] || AlertTriangle; 
+            return <IconComponent size={size} className={className} />;
+        };
+
+        const PageHeader = ({ title, subtitle, icon: Icon, iconComponent, actions, badge }) => (
+          <header className={UI_STYLES.pageHeader.base}>
+            <div className="flex items-center gap-4">
+              {iconComponent ? iconComponent : Icon ? <div className={UI_STYLES.pageHeader.iconContainer}><Icon size={24}/></div> : null}
+              <div><h1 className={UI_STYLES.pageHeader.title}>{title}{badge}</h1><p className={UI_STYLES.pageHeader.subtitle}>{subtitle}</p></div>
+            </div>
+            {actions && <div className="flex items-center gap-3">{actions}</div>}
+          </header>
+        );
+
+        /**
+         * ============================================================================
+         * SECTION 2: DOMAIN LAYER
+         * ============================================================================
+         */
+
+        const MOCK_DEVICES = [
+          { id: '1', name: 'จุดตรวจจับห้องโถง', type: 'BaobaoNo1', room: 'ห้องโถง', status: 'online', image: APP_ASSETS.deviceNo1, sn: 'BB001' },
+          { id: '2', name: 'ห้องน้ำชั้นล่าง', type: 'BaobaoNo1', room: 'ห้องน้ำ', status: 'online', image: APP_ASSETS.deviceNo1, sn: 'BB002' },
+          { id: '3', name: 'ห้องน้ำชั้น 2', type: 'BaobaoNo1', room: 'ห้องน้ำชั้น 2', status: 'offline', image: APP_ASSETS.deviceNo1, sn: 'BB003' },
+          { id: '4', name: 'ห้องนอนยาย', type: 'BaobaoNo1', room: 'ห้องนอน', status: 'online', image: APP_ASSETS.deviceNo1, sn: 'BB004' },
+          { id: '5', name: 'จุดพักผ่อน', type: 'BaobaoNo1', room: 'ห้องนั่งเล่น', status: 'online', image: APP_ASSETS.deviceNo1, sn: 'BB005' }
+        ];
+
+        const getInitialLogs = () => {
+            return [
+                { id: '5', time: '07:00 น.', description: APP_CONFIG.ui.history.logMovement('ห้องนั่งเล่น'), type: 'movement', dateLabel: 'วันนี้' },
+                { id: '4', time: '20:35 น.', description: APP_CONFIG.ui.history.logMovement('ห้องนอน'), type: 'movement', dateLabel: 'เมื่อวาน' },
+                { id: '3', time: '20:34 น.', description: APP_CONFIG.ui.history.logMovement('ห้องโถง'), type: 'movement', dateLabel: 'เมื่อวาน' },
+                { id: '2', time: '20:30 น.', description: APP_CONFIG.ui.history.logMovement('ห้องน้ำ'), type: 'bathroom', dateLabel: 'เมื่อวาน' },
+                { id: '1', time: '06:58 น.', description: APP_CONFIG.ui.history.logMovement('ห้องโถง'), type: 'movement', dateLabel: 'เมื่อวาน' },
+            ];
+        };
+
+        const DEVICE_OPTIONS = [
+            { value: 'BaobaoNo1', label: 'เบาใจเบอร์ 1' },
+        ];
+
+        /**
+         * ============================================================================
+         * SECTION 3: LOGIC LAYER (HOOKS)
+         * ============================================================================
+         */
+
+        function useModalState() {
+            const [isOpen, setIsOpen] = useState(false);
+            const [data, setData] = useState(null);
+
+            const open = useCallback((payload = null) => {
+                setData(payload);
+                setIsOpen(true);
+            }, []);
+
+            const close = useCallback(() => {
+                setIsOpen(false);
+                setData(null);
+            }, []);
+
+            return { isOpen, data, open, close };
+        }
+
+        const useAlertSystem = (currentUser, viewUser) => {
+            const isSelf = useMemo(() => currentUser === viewUser, [currentUser, viewUser]);
+            return { isSelf };
+        };
+
+        const useCallSimulation = () => {
+            const [isCalling, setIsCalling] = useState(false);
+            const [callingNumber, setCallingNumber] = useState('');
+
+            const startCall = (number, onComplete) => {
+                setCallingNumber(number);
+                setIsCalling(true);
+                setTimeout(() => {
+                    setIsCalling(false);
+                    setCallingNumber('');
+                    if (onComplete) onComplete();
+                }, APP_CONFIG.timeouts.callSimulation);
+            };
+
+            return { isCalling, callingNumber, startCall };
+        };
+
+        const useAlertLogic = (onResolve, showCenterStatus, onShowCenterStatusChange) => {
+            const [isChecking, setIsChecking] = useState(false);
+            const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+            
+            const { isCalling, callingNumber, startCall } = useCallSimulation();
+
+            const handleCall = (number) => {
+                startCall(number, () => {
+                    if (number === APP_CONFIG.contacts.emergency.number) {
+                        onShowCenterStatusChange?.(true);
+                    }
+                });
+            };
+
+            const requestResolve = () => setConfirmModalOpen(true);
+            const confirmResolve = () => { setConfirmModalOpen(false); onResolve(); };
+            const cancelResolve = () => setConfirmModalOpen(false);
+
+            const handleCheckToggle = () => {
+                if (!isChecking) setIsChecking(true);
+                else requestResolve();
+            };
+
+            return { 
+                isChecking, isCalling, callingNumber, confirmModalOpen,
+                handleCall, handleCheckToggle, requestResolve, confirmResolve, cancelResolve
+            };
+        };
+
+        /**
+         * ============================================================================
+         * SECTION 4: PRESENTATION LAYER (DUMB COMPONENTS & OVERLAYS)
+         * ============================================================================
+         */
+
+        const FeatureButton = ({ label, icon: iconName, variant, onClick, className }) => {
+            const isSecondary = variant === 'secondary';
+            return (
+                <Button variant={variant} className={cn("h-24 flex-col gap-2 rounded-2xl border-0 shadow-sm", isSecondary && `${THEME_CLASSES.bgPrimarySoft} ${THEME_CLASSES.textMain} hover:${THEME_CLASSES.bgPrimary}/20`, className)} onClick={onClick}>
+                    <DynamicIcon name={iconName} size={28} className={variant === 'danger' ? "animate-pulse" : ""} />
+                    <span>{label}</span>
+                </Button>
+            );
+        };
+
+        const ItemRenderCard = ({ title, subtitle, description, image, onClick }) => {
+            return (
+                <Card noPadding className={cn(UI_STYLES.components.actionCard, "p-0 h-auto flex-row items-stretch")} onClick={onClick}>
+                    <div className="flex items-center gap-3 p-4 w-full">
+                        <div className="shrink-0 flex items-center justify-center">
+                            {image}
+                        </div>
+                        <div className="flex-1 text-left min-w-0 flex flex-col justify-center">
+                            <div className="font-bold text-slate-800 truncate leading-tight">{title}</div>
+                            {subtitle && <div className="text-xs font-medium mt-1 truncate">{subtitle}</div>}
+                            {description && <div className="text-xs text-slate-500 mt-0.5 line-clamp-1">{description}</div>}
+                        </div>
+                        <ChevronRight className="text-slate-300 w-5 h-5 shrink-0 ml-auto" />
+                    </div>
+                </Card>
+            );
+        };
+
+        const ConfirmModal = ({ isOpen, onClose, onConfirm, message }) => {
+            if (!isOpen) return null;
+            return (
+                <div className="absolute inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 animate-in fade-in duration-200">
+                    <div className="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl transform scale-100 animate-in zoom-in-95 duration-200">
+                        <div className="text-center space-y-6">
+                            <div className="mx-auto w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center">
+                                <AlertTriangle className="w-6 h-6 text-amber-600" />
+                            </div>
+                            <h3 className="text-lg font-bold text-slate-800 leading-relaxed">{message}</h3>
+                            <div className="grid grid-cols-2 gap-3">
+                                <Button variant="danger" onClick={onClose}>{APP_CONFIG.ui.confirm.no}</Button>
+                                <Button className={`${THEME_CLASSES.bgPrimary} hover:bg-[#6b8c73] text-white border-0`} onClick={onConfirm}>{APP_CONFIG.ui.confirm.yes}</Button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const CallSimulationOverlay = ({ number, isOpen }) => {
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center animate-in fade-in">
+                    <div className="w-24 h-24 bg-white/10 rounded-full flex items-center justify-center mb-6 animate-pulse">
+                        <PhoneCall size={48} className="text-white" />
+                    </div>
+                    <h3 className="text-2xl font-bold text-white mb-2">{APP_CONFIG.ui.alert.callIncoming}</h3>
+                    <p className="text-white/70 text-lg tracking-widest">{number}</p>
+                </div>
+            );
+        };
+
+        const CONTACT_MENU_OPTIONS = [
+            { id: 'emergency', label: APP_CONFIG.ui.actionCall(APP_CONFIG.contacts.emergency.label), iconName: APP_CONFIG.contacts.emergency.iconName, colorClass: APP_CONFIG.contacts.emergency.colorClass, iconBg: APP_CONFIG.contacts.emergency.iconBg, number: APP_CONFIG.contacts.emergency.number },
+            { id: 'local', label: APP_CONFIG.ui.actionCall(APP_CONFIG.contacts.hub.label), iconName: APP_CONFIG.contacts.hub.iconName, colorClass: APP_CONFIG.contacts.hub.colorClass, iconBg: APP_CONFIG.contacts.hub.iconBg, number: APP_CONFIG.contacts.hub.number },
+            { id: 'hq', label: APP_CONFIG.ui.actionCall(APP_CONFIG.contacts.hq.label), iconName: APP_CONFIG.contacts.hq.iconName, colorClass: APP_CONFIG.contacts.hq.colorClass, iconBg: APP_CONFIG.contacts.hq.iconBg, number: APP_CONFIG.contacts.hq.number },
+        ];
+
+        const ContactModal = ({ isOpen, onClose, onCall }) => {
+            if (!isOpen) return null;
+            return (
+                <div className="absolute inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 animate-in fade-in duration-200">
+                    <div className="bg-white w-full rounded-2xl p-6 space-y-4 animate-in slide-in-from-bottom-10 shadow-2xl">
+                        <div className="flex justify-between items-center mb-4">
+                            <h3 className="text-xl font-bold text-slate-800">{APP_CONFIG.ui.contact.title}</h3>
+                            <Button variant="ghost" size="icon" onClick={onClose}><X /></Button></div>
+                        <div className="space-y-3">
+                            {CONTACT_MENU_OPTIONS.map(option => (
+                                <button 
+                                    key={option.id}
+                                    onClick={() => onCall(option.number)}
+                                    className={UI_STYLES.components.actionCard}
+                                >
+                                    <div className={cn("w-12 h-12 rounded-full flex items-center justify-center shadow-sm border border-slate-100", option.iconBg || 'bg-slate-50', option.colorClass)}>
+                                        <DynamicIcon name={option.iconName} size={24} />
+                                    </div>
+                                    <div className="flex-1 text-left">
+                                        <span className={cn("font-bold block text-[#000]", option.colorClass)}>{option.label}</span>
+                                        <span className="text-xs text-slate-400">{option.number}</span>
+                                    </div>
+                                    <ChevronRight className="text-slate-300 w-5 h-5" />
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const BurglaryModal = ({ isOpen, onClose, onActivate }) => {
+            const [isLocked, setIsLocked] = useState(false);
+            useEffect(() => { if(isOpen) setIsLocked(false); }, [isOpen]);
+            useEffect(() => {
+                if (isLocked) {
+                    const timer = setTimeout(() => { onActivate(); onClose(); setIsLocked(false); }, APP_CONFIG.timeouts.burglaryActivation);
+                    return () => clearTimeout(timer);
+                }
+            }, [isLocked, onClose, onActivate]);
+
+            if (!isOpen) return null;
+            return (
+                <div className="absolute inset-0 z-[90] bg-black/80 backdrop-blur-sm flex items-center justify-center p-6 animate-in fade-in duration-200">
+                    <div className={cn("w-full max-w-sm rounded-3xl p-6 shadow-2xl transform scale-100 transition-all text-center space-y-6", isLocked ? THEME_CLASSES.bgDanger : "bg-white")}>
+                        <div className={cn("space-y-6", isLocked ? "text-white" : "text-slate-800")}>
+                            {isLocked ? (
+                                <div className="py-8 space-y-6 animate-in zoom-in">
+                                    <div className="mx-auto w-20 h-20 bg-white/20 rounded-full flex items-center justify-center animate-pulse"><Lock size={40} className="text-white" /></div>
+                                    <div className="space-y-4"><h3 className="text-2xl font-bold">{APP_CONFIG.ui.burglary.activeTitle}</h3><p className="text-white/80 leading-relaxed text-sm">{APP_CONFIG.ui.burglary.activeDesc}</p></div>
+                                    <div className="bg-white/10 rounded-xl p-4 text-xs text-white/60"><Loader2 className="w-4 h-4 animate-spin inline-block mr-2" /> {APP_CONFIG.ui.burglary.working}</div>
+                                </div>
+                            ) : (
+                                <>
+                                    <div className="mx-auto w-20 h-20 bg-red-100 rounded-full flex items-center justify-center"><Siren size={40} className="text-red-600" /></div>
+                                    <div className="space-y-2"><h3 className="text-xl font-bold">{APP_CONFIG.ui.burglary.title}</h3><p className="text-sm text-slate-500 leading-relaxed">{APP_CONFIG.ui.burglary.desc}</p><p className={cn("text-xs font-bold mt-2", THEME_CLASSES.textDanger)}>{APP_CONFIG.ui.burglary.disclaimer}</p></div>
+                                    <div className="grid grid-cols-2 gap-4 mt-4"><Button variant="danger" onClick={onClose} className={cn(THEME_CLASSES.bgDangerSoft, THEME_CLASSES.textDanger, "border-0 hover:bg-red-200")}>{APP_CONFIG.ui.burglary.actionCancel}</Button><Button variant="danger" onClick={() => setIsLocked(true)} className={cn(THEME_CLASSES.shadowDanger)}>{APP_CONFIG.ui.burglary.actionConfirm}</Button></div>
+                                </>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const AlertOverlay = ({ isSelf, viewUser, currentUser, caregiverUser, patientPhone, caregiverPhone, onResolve, alertTime, showCenterStatus, onShowCenterStatusChange }) => {
+            const { isChecking, isCalling, callingNumber, confirmModalOpen, handleCall, handleCheckToggle, confirmResolve, cancelResolve, requestResolve } = useAlertLogic(onResolve, showCenterStatus, onShowCenterStatusChange);
+            return (
+                <div className={cn("absolute inset-0 z-50 flex flex-col items-center justify-between p-6 animate-in fade-in duration-300 text-white", THEME_CLASSES.bgDanger)}>
+                    <CallSimulationOverlay isOpen={isCalling} number={callingNumber} />
+                    <ConfirmModal isOpen={confirmModalOpen} onClose={cancelResolve} onConfirm={confirmResolve} message={APP_CONFIG.ui.confirm.safeMessage} />
+                    <div className="mt-12 flex flex-col items-center text-center space-y-4"><div className="bg-white p-4 rounded-full animate-pulse shadow-xl"><img src={APP_ASSETS.logo} className="w-16 h-16 object-contain" alt="logo"/></div><h1 className="text-4xl font-bold mt-4 drop-shadow-md">{APP_CONFIG.ui.alert.title}</h1><div className="space-y-1 text-white/90"><p className="text-lg">{APP_CONFIG.ui.alert.location}</p><p className="text-lg">เวลา: {alertTime}</p></div></div>
+                    <div className="w-full max-w-xs flex flex-col gap-4 mb-8">
+                        <Button className="w-full bg-white text-[#E76F51] hover:bg-white/90 border-0 h-16 text-lg font-bold shadow-xl animate-bounce" onClick={() => handleCall(APP_CONFIG.contacts.emergency.number)}><Phone className="mr-2" /> {APP_CONFIG.ui.alert.callPrefix}{APP_CONFIG.contacts.emergency.label} ({APP_CONFIG.contacts.emergency.number})</Button>
+                        {!isSelf ? (
+                            <React.Fragment><Button className={cn(UI_STYLES.components.alertOverlayButton, UI_STYLES.components.alertButtonPrimary)} onClick={() => handleCall(patientPhone)}><Phone className="mr-2" /> {APP_CONFIG.ui.alert.callPrefix}{viewUser} ({patientPhone})</Button><Button className={cn(UI_STYLES.components.alertOverlayButton, "transition-all", UI_STYLES.components.alertButtonGhost)} onClick={handleCheckToggle}>{isChecking ? APP_CONFIG.ui.alert.safeButton(viewUser) : APP_CONFIG.ui.alert.checkButton}</Button></React.Fragment>
+                        ) : (
+                            <React.Fragment>{caregiverPhone && <Button className={cn(UI_STYLES.components.alertOverlayButton, UI_STYLES.components.alertButtonPrimary)} onClick={() => handleCall(caregiverPhone)}><Phone className="mr-2" /> {APP_CONFIG.ui.alert.callPrefix}{caregiverUser} ({caregiverPhone})</Button>}<Button className={cn(UI_STYLES.components.alertOverlayButton, UI_STYLES.components.alertButtonGhost)} onClick={requestResolve}>{APP_CONFIG.ui.alert.selfSafeButton}</Button></React.Fragment>
+                        )}
+                    </div>
+                    {showCenterStatus && <div className={cn("bg-white rounded-full px-4 py-2 flex items-center gap-2 mb-4 shadow-lg font-semibold text-sm animate-in slide-in-from-bottom-5", THEME_CLASSES.textDanger)}><div className={cn("rounded-full p-0.5", THEME_CLASSES.bgDanger)}><Check className="w-3 h-3 text-white"/></div>{APP_CONFIG.ui.alert.centerAck}</div>}
+                </div>
+            );
+        };
+
+        const DeviceConfigModal = ({ isOpen, onClose, onSave, onDelete, existingDevices, editingDevice }) => {
+            const mode = editingDevice ? 'edit' : 'add';
+            const [data, setData] = useState({ name: '', room: '', type: 'BaobaoNo1', sn: '' });
+            useEffect(() => {
+                if (isOpen) {
+                    if (mode === 'edit' && editingDevice) setData({ name: editingDevice.name, room: editingDevice.room, type: editingDevice.type, sn: editingDevice.sn || '' });
+                    else setData({ name: '', room: '', type: 'BaobaoNo1', sn: '' });
+                }
+            }, [isOpen, mode, editingDevice]);
+            const isNameDuplicate = useMemo(() => existingDevices.some((d) => d.id !== editingDevice?.id && d.name.trim().toLowerCase() === data.name.trim().toLowerCase() && data.name.trim() !== ''), [data.name, existingDevices, editingDevice]);
+            const isSnDuplicate = useMemo(() => existingDevices.some((d) => d.id !== editingDevice?.id && d.sn && d.sn.trim().toLowerCase() === data.sn.trim().toLowerCase() && data.sn.trim() !== ''), [data.sn, existingDevices, editingDevice]);
+            const isFormComplete = data.name.trim() !== '' && data.room.trim() !== '' && data.type !== '' && data.sn.trim() !== '';
+            const isValid = isFormComplete && !isNameDuplicate && !isSnDuplicate;
+            if (!isOpen) return null;
+            return (
+                <div className="absolute inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-4">
+                    <div className="bg-white w-full rounded-2xl p-6 space-y-4 animate-in slide-in-from-bottom-10">
+                        <div className="flex justify-between items-center mb-2"><h3 className="text-xl font-bold text-slate-800">{mode === 'add' ? APP_CONFIG.ui.device.modalAddTitle : APP_CONFIG.ui.device.modalEditTitle}</h3><Button variant="ghost" size="icon" onClick={onClose}><X /></Button></div>
+                        <FormControl label={APP_CONFIG.ui.device.labelModel} required><Select options={DEVICE_OPTIONS} value={data.type} onChange={(e) => setData({...data, type: e.target.value})} /></FormControl>
+                        <FormControl label={APP_CONFIG.ui.device.labelName} required error={isNameDuplicate ? APP_CONFIG.ui.errors.duplicateName : undefined}><Input value={data.name} onChange={(e) => setData({...data, name: e.target.value})} placeholder={APP_CONFIG.ui.device.placeholderName} hasError={isNameDuplicate}/></FormControl>
+                        <FormControl label={APP_CONFIG.ui.device.labelRoom} required><Input value={data.room} onChange={(e) => setData({...data, room: e.target.value})} placeholder={APP_CONFIG.ui.device.placeholderRoom} /></FormControl>
+                        <FormControl label={APP_CONFIG.ui.device.labelSn} required error={isSnDuplicate ? APP_CONFIG.ui.errors.duplicateSn : undefined}><Input value={data.sn} onChange={(e) => setData({...data, sn: e.target.value})} placeholder={APP_CONFIG.ui.device.placeholderSn} hasError={isSnDuplicate}/></FormControl>
+                        <div className="mt-6 flex gap-3">
+                            {mode === 'edit' && onDelete && <Button variant="danger" className="flex-1" onClick={onDelete} leftIcon={Trash2}>{APP_CONFIG.ui.device.actionDelete}</Button>}
+                            <Button variant="primary" className={mode === 'add' ? "w-full" : "flex-1"} onClick={() => onSave(data.name, data.room, data.type, data.sn)} disabled={!isValid}>{mode === 'add' ? APP_CONFIG.ui.device.actionAdd : APP_CONFIG.ui.device.actionSave}</Button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const EmergencyContactModal = ({ isOpen, onClose, onSave, initialValue }) => {
+            const [phone, setPhone] = useState(initialValue);
+            useEffect(() => { if(isOpen) setPhone(initialValue); }, [isOpen, initialValue]);
+            const isValid = useMemo(() => /^0\d{8,9}$/.test(phone), [phone]);
+            if (!isOpen) return null;
+            return (
+                <div className="absolute inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-4">
+                    <div className="bg-white w-full rounded-2xl p-6 space-y-4 animate-in slide-in-from-bottom-10">
+                        <div className="flex justify-between items-center mb-2"><h3 className="text-xl font-bold text-slate-800">{APP_CONFIG.ui.profile.modalContactTitle}</h3><Button variant="ghost" size="icon" onClick={onClose}><X /></Button></div>
+                        <FormControl label={APP_CONFIG.ui.profile.labelPhone} required error={!isValid && phone ? APP_CONFIG.ui.errors.invalidPhone : undefined}><Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={APP_CONFIG.ui.profile.placeholderPhone} hasError={!isValid && phone !== ''} type="tel" maxLength={10} /></FormControl>
+                        <div className="mt-6 flex gap-3"><Button variant="primary" className="w-full" onClick={() => onSave(phone)} disabled={!isValid}>{APP_CONFIG.ui.profile.actionSave}</Button></div>
+                    </div>
+                </div>
+            );
+        };
+
+        const DeviceList = ({ devices, onAddClick, onEditClick }) => (
+            <div className={cn("flex flex-col h-full", THEME_CLASSES.bgSurface)}>
+                <PageHeader title={APP_CONFIG.ui.device.title} subtitle={APP_CONFIG.ui.device.subtitle} icon={Plug} />
+                <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                    {devices.map(d => (
+                        <ItemRenderCard
+                            key={d.id}
+                            title={`${d.room} (${d.name})`}
+                            image={
+                                <div className={cn("w-16 h-16 rounded-xl flex items-center justify-center p-2", d.status === 'online' ? THEME_CLASSES.bgPrimarySoft : "bg-slate-100")}>
+                                    <img src={d.image} alt={d.name} className="w-full h-full object-contain" />
+                                </div>
+                            }
+                            subtitle={
+                                <div className="flex items-center gap-1.5">
+                                    <div className={cn("w-2 h-2 rounded-full", d.status === 'online' ? THEME_CLASSES.bgPrimary : THEME_CLASSES.bgDanger)} />
+                                    <span className={cn(d.status === 'online' ? THEME_CLASSES.textMain : THEME_CLASSES.textDanger)}>
+                                        {d.status === 'online' ? APP_CONFIG.ui.device.statusOnline : APP_CONFIG.ui.device.statusOffline}
+                                    </span>
+                                </div>
+                            }
+                            description={d.sn ? `S/N: ${d.sn}` : undefined}
+                            onClick={() => onEditClick(d)}
+                        />
+                    ))}
+                </div>
+                <div className="p-4 bg-white border-t border-slate-100 shadow-lg z-10"><Button className="w-full text-lg shadow-lg" onClick={onAddClick} leftIcon={Plus}>{APP_CONFIG.ui.device.addButton}</Button></div>
+            </div>
+        );
+
+        const CommunityModal = ({ isOpen, onClose, item, onCallHq }) => {
+            if (!isOpen || !item) return null;
+            return (
+                <div className="absolute inset-0 z-50 bg-black/50 flex items-center justify-center p-6 animate-in fade-in duration-200">
+                    <div className="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl relative animate-in zoom-in-95">
+                        <button onClick={onClose} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><X size={20}/></button>
+                        <div className="space-y-4">
+                            <div className="w-16 h-16 rounded-2xl overflow-hidden flex items-center justify-center border border-slate-100 mx-auto">
+                                <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
+                            </div>
+                            <div className="text-center">
+                                <h3 className="text-xl font-bold text-slate-800">{item.title}</h3>
+                                {item.sub && <p className={cn("text-sm font-medium mt-1", THEME_CLASSES.textPrimary)}>{item.sub}</p>}
+                            </div>
+                            <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 text-sm text-slate-600">
+                                {item.desc} {APP_CONFIG.ui.community.modalDetailSuffix}
+                            </div>
+                            {item.isAnnouncement && (
+                                <button onClick={onCallHq} className={cn(UI_STYLES.components.actionCard, "w-full justify-center bg-white border-slate-200")}>
+                                    <div className={cn("w-8 h-8 rounded-full flex items-center justify-center", THEME_CLASSES.bgPrimarySoft, THEME_CLASSES.textPrimary)}><Phone size={16}/></div>
+                                    <span className="font-medium text-slate-700">{APP_CONFIG.ui.community.callHqButton}</span>
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const BottomNavBar = ({ activeTab, onTabChange }) => {
+            const navItems = useMemo(() => [
+                { id: 'home', label: 'หน้าหลัก', icon: Home }, 
+                { id: 'device', label: 'อุปกรณ์', icon: Plug }, 
+                { id: 'community', label: 'ชุมชน', icon: Coffee }, 
+                { id: 'profile', label: 'บัญชี', icon: User }
+            ], []);
+            return (
+                <div className="h-20 bg-white border-t border-slate-100 flex items-center justify-around px-2 shrink-0 pb-2 shadow-[0_-5px_10px_rgba(0,0,0,0.02)] z-20">
+                    {navItems.map(tab => (
+                        <button key={tab.id} onClick={() => onTabChange(tab.id)} className="flex flex-col items-center gap-1 p-2 w-16 transition-all">
+                            <div className={cn("transition-colors", activeTab === tab.id ? THEME_CLASSES.textPrimary : "text-slate-400")}><tab.icon size={24} strokeWidth={activeTab === tab.id ? 2.5 : 2} /></div>
+                            <span className={cn("text-[10px] font-medium", activeTab === tab.id ? THEME_CLASSES.textPrimary : "text-slate-400")}>{tab.label}</span>
+                        </button>
+                    ))}
+                </div>
+            );
+        };
+
+        /**
+         * ============================================================================
+         * SECTION 5: SMART FEATURE COMPONENTS (PAGE LEVEL)
+         * ============================================================================
+         */
+
+        const LoginFeature = ({ onLogin }) => {
+            const [username, setUsername] = useState('');
+            const [password, setPassword] = useState('');
+            const isValid = username.trim() !== '' && password.trim() !== '';
+            return (
+                <div className={cn("flex flex-col h-full p-8 justify-center items-center", THEME_CLASSES.bgSurface)}>
+                    <div className="bg-white p-6 rounded-full shadow-lg mb-8 animate-in zoom-in duration-500"><img src={APP_ASSETS.logo} className="w-24 h-24 object-contain" alt="Logo"/></div>
+                    <h1 className={cn("text-3xl font-bold mb-1", THEME_CLASSES.textMain)}>{APP_CONFIG.ui.login.title}</h1>
+                    <p className="text-slate-500 mb-8">{APP_CONFIG.ui.login.subtitle}</p>
+                    <div className="w-full max-w-sm space-y-4">
+                        <FormControl label={APP_CONFIG.ui.login.usernameLabel}><div className="relative"><User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" /><Input className="pl-10" placeholder={APP_CONFIG.ui.login.usernamePlaceholder} value={username} onChange={e => setUsername(e.target.value)} /></div></FormControl>
+                        <FormControl label={APP_CONFIG.ui.login.passwordLabel}><div className="relative"><Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" /><Input className="pl-10" type="password" placeholder={APP_CONFIG.ui.login.passwordPlaceholder} value={password} onChange={e => setPassword(e.target.value)} /></div></FormControl>
+                        <Button className="w-full mt-4 text-lg" disabled={!isValid} onClick={() => onLogin(username)} rightIcon={LogIn}>{APP_CONFIG.ui.login.submitButton}</Button>
+                    </div>
+                </div>
+            );
+        };
+
+        const FEATURE_CONFIG = {
+            history: { id: 'history', label: APP_CONFIG.ui.history.title, icon: 'Clock', variant: 'secondary' },
+            device: { id: 'device', label: APP_CONFIG.ui.device.title, icon: 'Plug', variant: 'secondary' },
+            contact: { id: 'contact', label: APP_CONFIG.ui.contact.title, icon: 'Phone', variant: 'secondary' },
+            burglary: { id: 'burglary', label: 'โจรกรรม', icon: 'Siren', variant: 'danger', fullSpan: true },
+            criticalPolice: { id: 'criticalPolice', label: APP_CONFIG.ui.actionCall(APP_CONFIG.contacts.police.label), icon: APP_CONFIG.contacts.police.iconName, variant: 'danger', burglaryShow: true, fullSpan: true },
+            criticalHub: { id: 'criticalHub', label: APP_CONFIG.ui.actionCall(APP_CONFIG.contacts.hub.label), icon: APP_CONFIG.contacts.hub.iconName, variant: 'secondary', burglaryShow: true },
+            criticalCaregiver: { id: 'criticalCaregiver', label: APP_CONFIG.ui.actionCall(APP_CONFIG.contacts.caregiver.label), icon: APP_CONFIG.contacts.caregiver.iconName, variant: 'secondary', burglaryShow: true },
+            criticalContactPatient: { id: 'criticalContactPatient', label: APP_CONFIG.ui.actionCall(APP_CONFIG.contacts.patient.label), icon: APP_CONFIG.contacts.patient.iconName, variant: 'secondary', burglaryShow: true }, 
+        };
+
+        const HomeFeature = ({ viewUser, onNavigate, status, isSelf, onActivateBurglary, activeFeatures, caregiverPhone, patientPhone, username, latestLog }) => {
+            const contactModal = useModalState();
+            const burglaryModal = useModalState();
+            const { isCalling, callingNumber, startCall } = useCallSimulation();
+            
+            const userTypeConfig = isSelf ? APP_CONFIG.contacts.patient : APP_CONFIG.contacts.caregiver;
+
+            const handleContactCall = (number) => {
+                contactModal.close();
+                startCall(number);
+            };
+
+            const handleFeatureClick = (id) => {
+                switch(id) {
+                    case 'history': onNavigate('history'); break;
+                    case 'device': onNavigate('device'); break;
+                    case 'contact': contactModal.open(); break;
+                    case 'burglary': burglaryModal.open(); break;
+                    case 'criticalPolice': startCall(APP_CONFIG.contacts.police.number); break;
+                    case 'criticalHub': startCall(APP_CONFIG.contacts.hub.number); break;
+                    case 'criticalCaregiver': startCall(caregiverPhone); break;
+                    case 'criticalContactPatient': startCall(patientPhone); break;
+                }
+            };
+
+            const statusDisplay = useMemo(() => {
+                if (status === 'critical') {
+                    return {
+                        gradient: THEME_CLASSES.bgGradientDanger,
+                        pingColor: THEME_CLASSES.bgDangerSoft,
+                        icon: <Siren size={48} className="text-white animate-pulse" />,
+                        title: APP_CONFIG.ui.home.statusCriticalTitle,
+                        desc: !isSelf ? APP_CONFIG.ui.home.statusCriticalDescCaregiver : APP_CONFIG.ui.home.statusCriticalDescSelf,
+                    };
+                }
+                return {
+                    gradient: THEME_CLASSES.bgGradientPrimary,
+                    pingColor: THEME_CLASSES.bgPrimarySoft,
+                    icon: <DynamicIcon name={userTypeConfig.iconName} size={48} className="text-white" />,
+                    title: latestLog ? latestLog.description : APP_CONFIG.ui.home.statusNormalTitle(viewUser),
+                    desc: latestLog ? `${APP_CONFIG.ui.home.labelLastUpdate} ${latestLog.time}` : APP_CONFIG.ui.home.statusNormalDesc,
+                };
+            }, [status, viewUser, isSelf, userTypeConfig, latestLog]);
+
+            const isCritical = status === 'critical';
+
+            const displayFeatures = activeFeatures.filter(id => {
+                const config = FEATURE_CONFIG[id];
+                if (!config) return false;
+                if (isCritical) return !!config.burglaryShow;
+                if (!isCritical && config.burglaryShow) return false; 
+                return true;
+            });
+
+            const normalFeatures = displayFeatures.filter(id => !FEATURE_CONFIG[id].fullSpan);
+            const fullSpanFeatures = displayFeatures.filter(id => FEATURE_CONFIG[id].fullSpan);
+            const isOddNormalFeatures = normalFeatures.length % 2 !== 0;
+
+            return (
+                <div className="flex flex-col h-full p-6 space-y-6">
+                   <CallSimulationOverlay isOpen={isCalling} number={callingNumber} />
+                   <ContactModal isOpen={contactModal.isOpen} onClose={contactModal.close} onCall={handleContactCall} />
+                   <BurglaryModal isOpen={burglaryModal.isOpen} onClose={burglaryModal.close} onActivate={onActivateBurglary} />
+
+                   <div className="text-center space-y-2 mt-4"><img src={APP_ASSETS.logo} className="h-16 w-auto mx-auto" alt="Logo"/><h2 className={cn("font-bold text-lg", THEME_CLASSES.textMain)}>{APP_CONFIG.ui.appName}</h2></div>
+                    
+                   <div className="flex-1 flex flex-col items-center justify-center relative my-4">
+                      <div className="absolute inset-0 flex items-center justify-center z-0">
+                          <div className={cn("w-64 h-64 rounded-full animate-ping opacity-75", statusDisplay.pingColor)}></div>
+                      </div>
+                      <div className={cn("relative z-10 w-72 h-72 rounded-3xl shadow-2xl flex flex-col items-center justify-center text-white p-6 text-center space-y-4 bg-gradient-to-br transition-all duration-500", statusDisplay.gradient)}>
+                          <div className="bg-white/20 p-4 rounded-full backdrop-blur-sm">
+                              {statusDisplay.icon}
+                          </div>
+                          <div className="space-y-1">
+                              <h1 className="text-3xl font-bold">{statusDisplay.title}</h1>
+                              <p className="text-white/80 text-sm">{statusDisplay.desc}</p>
+                          </div>
+                      </div>
+                   </div>
+                    
+                   <div className="w-full grid grid-cols-2 gap-4">
+                       {normalFeatures.map((id, index) => {
+                           const config = FEATURE_CONFIG[id];
+                           const shouldSpan = isOddNormalFeatures && index === normalFeatures.length - 1;
+                           
+                           return (
+                               <FeatureButton 
+                                   key={id}
+                                   label={config.label}
+                                   icon={config.icon}
+                                   variant={config.variant}
+                                   onClick={() => handleFeatureClick(id)}
+                                   className={shouldSpan ? 'col-span-2' : ''}
+                               />
+                           );
+                       })}
+
+                       {fullSpanFeatures.map(id => {
+                           const config = FEATURE_CONFIG[id];
+                           return (
+                               <FeatureButton 
+                                   key={id}
+                                   label={config.label}
+                                   icon={config.icon}
+                                   variant={config.variant}
+                                   onClick={() => handleFeatureClick(id)}
+                                   className="col-span-2"
+                               />
+                           );
+                       })}
+                   </div>
+                </div>
+            );
+        };
+
+        const DeviceFeature = ({ devices, setDevices }) => {
+            const modal = useModalState(); 
+            const handleSave = (name, room, type, sn) => {
+                if (modal.data) {
+                    const targetId = modal.data.id;
+                    setDevices(prev => prev.map(d => d.id === targetId ? { ...d, name, room, type, sn } : d));
+                } else {
+                    const newDevice = { 
+                        id: generateUniqueId(), 
+                        name, 
+                        room, 
+                        type, 
+                        status: 'online', 
+                        image: APP_ASSETS.deviceNo1, 
+                        sn 
+                    };
+                    setDevices(prev => [...prev, newDevice]);
+                }
+                modal.close();
+            };
+            const handleDelete = () => {
+                if (modal.data) {
+                    const targetId = modal.data.id;
+                    setDevices(prev => prev.filter(d => d.id !== targetId));
+                    modal.close();
+                }
+            };
+            return (
+                <React.Fragment>
+                    <DeviceList devices={devices} onAddClick={() => modal.open(null)} onEditClick={(device) => modal.open(device)} />
+                    <DeviceConfigModal isOpen={modal.isOpen} onClose={modal.close} onSave={handleSave} onDelete={modal.data ? handleDelete : undefined} existingDevices={devices} editingDevice={modal.data} />
+                </React.Fragment>
+            );
+        };
+
+        const HistoryFeature = ({ logs, onBack }) => {
+            const groupedLogs = useMemo(() => {
+                return logs.reduce((acc, log) => {
+                    if (!acc[log.dateLabel]) acc[log.dateLabel] = [];
+                    acc[log.dateLabel].push(log);
+                    return acc;
+                }, {});
+            }, [logs]);
+
+            const getIcon = (type) => {
+                switch(type) {
+                    case 'bathroom': return <AlertCircle className={cn("w-5 h-5", THEME_CLASSES.textPrimary)} />;
+                    case 'movement': return <Footprints className="w-5 h-5 text-slate-400" />;
+                    case 'door': return <DoorOpen className="w-5 h-5 text-slate-400" />;
+                    case 'safe': return <Check className={cn("w-5 h-5", THEME_CLASSES.textPrimary)} />;
+                    case 'checkin': return <Building className="w-5 h-5 text-slate-400" />;
+                    default: return <Activity className="w-5 h-5 text-slate-400" />;
+                }
+            };
+
+            return (
+                <div className={cn("flex flex-col h-full", THEME_CLASSES.bgSurface)}>
+                    <PageHeader title={APP_CONFIG.ui.history.title} iconComponent={<Button variant="ghost" size="icon" onClick={onBack}><ArrowLeft className="text-slate-600" /></Button>} />
+                    <div className="flex-1 overflow-y-auto p-4 space-y-6">
+                        {Object.entries(groupedLogs).map(([date, items]) => (
+                            <div key={date}>
+                                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 px-2">{date}</h3>
+                                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden divide-y divide-slate-50">
+                                    {items.map(log => (
+                                        <div key={log.id} className="p-4 flex items-start gap-4">
+                                            <div className={cn("p-2 rounded-full mt-0.5", THEME_CLASSES.bgSurface)}>{getIcon(log.type)}</div>
+                                            <div className="flex-1"><p className="text-sm font-medium text-slate-800">{log.description}</p><p className="text-xs text-slate-400 mt-1">{log.time}</p></div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        const ProfileFeature = ({ 
+            username, 
+            patientPhone,
+            caregiverPhone,
+            setPatientPhone,
+            setCaregiverPhone,
+            isSelf,
+            onLogout 
+        }) => {
+            const modal = useModalState();
+            const currentDisplayPhone = isSelf ? patientPhone : caregiverPhone;
+            
+            const handleSave = (newPhone) => {
+                if (isSelf) setPatientPhone(newPhone);
+                else setCaregiverPhone(newPhone);
+                modal.close();
+            };
+            
+            const userTypeConfig = isSelf ? APP_CONFIG.contacts.patient : APP_CONFIG.contacts.caregiver;
+
+            return (
+                <div className={cn("flex flex-col h-full", THEME_CLASSES.bgSurface)}>
+                    <PageHeader title={APP_CONFIG.ui.profile.title} icon={User} />
+                    <div className="p-6 flex flex-col items-center">
+                       <div className={cn("w-24 h-24 rounded-full flex items-center justify-center text-white shadow-lg mb-2", THEME_CLASSES.bgPrimary)}>
+                           <DynamicIcon name={userTypeConfig.iconName} size={48} />
+                       </div>
+                       <h2 className="text-xl font-bold text-slate-800">{username}</h2>
+                       <p className="text-slate-500 font-medium mb-6">{userTypeConfig.label}</p>
+
+                       <div className="w-full mt-2 space-y-3">
+                           <Button variant="outline" className="w-full justify-start bg-white" leftIcon={Phone} onClick={() => modal.open(currentDisplayPhone)}>{APP_CONFIG.ui.profile.contactButton} ({currentDisplayPhone})</Button>
+                           <Button variant="outline" className="w-full justify-start bg-white" leftIcon={Shield} disabled>{APP_CONFIG.ui.profile.privacyButton}</Button>
+                           <Button variant="danger" className="w-full mt-8" onClick={onLogout}>{APP_CONFIG.ui.profile.logoutButton}</Button>
+                       </div>
+                    </div>
+                    <EmergencyContactModal isOpen={modal.isOpen} onClose={modal.close} onSave={handleSave} initialValue={modal.data || ''} />
+                </div>
+            );
+        };
+
+        const CommunityFeature = () => {
+            const modal = useModalState();
+            const { isCalling, callingNumber, startCall } = useCallSimulation();
+
+            const handleCallHq = () => {
+                modal.close();
+                startCall(APP_CONFIG.contacts.hq.number);
+            };
+
+            return (
+                <div className={cn("flex flex-col h-full", THEME_CLASSES.bgSurface)}>
+                    <CallSimulationOverlay isOpen={isCalling} number={callingNumber} />
+                    <CommunityModal isOpen={modal.isOpen} onClose={modal.close} item={modal.data} onCallHq={handleCallHq} />
+                    
+                    <PageHeader title={APP_CONFIG.ui.community.title} icon={Coffee} />
+                    
+                    <div className="flex-1 overflow-y-auto p-4 space-y-8">
+                        <div className="space-y-3">
+                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider px-2">{APP_CONFIG.ui.community.section1}</h3>
+                            {APP_CONFIG.ui.community.items1.map(item => (
+                                <ItemRenderCard 
+                                    key={item.id} 
+                                    title={item.title}
+                                    image={
+                                        <img src={item.image} alt={item.title} className="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-100" />
+                                    }
+                                    subtitle={<span className={THEME_CLASSES.textPrimary}>{item.sub}</span>}
+                                    description={item.desc}
+                                    onClick={() => modal.open(item)} 
+                                />
+                            ))}
+                        </div>
+
+                        <div className="space-y-3">
+                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider px-2">{APP_CONFIG.ui.community.section2}</h3>
+                            {APP_CONFIG.ui.community.items2.map(item => (
+                                <ItemRenderCard 
+                                    key={item.id} 
+                                    title={item.title}
+                                    image={
+                                        <img src={item.image} alt={item.title} className="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-100" />
+                                    }
+                                    subtitle={<span className={THEME_CLASSES.textPrimary}>{item.sub}</span>}
+                                    description={item.desc}
+                                    onClick={() => modal.open(item)} 
+                                />
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        /**
+         * ============================================================================
+         * SECTION 6: MAIN APP CONTAINER (ORCHESTRATOR)
+         * ============================================================================
+         */
+
+        const BaobaoAppContainer = ({ 
+            currentUser, viewUser, caregiverUser, status, setStatus,
+            caregiverPhone, patientPhone, setCaregiverPhone, setPatientPhone,
+            onLogin, onLogout, isPremium, logs, onAddLog, devices, setDevices,
+            showCenterStatus, onShowCenterStatusChange
+        }) => {
+            const [activeTab, setActiveTab] = useState('home');
+            const { isSelf } = useAlertSystem(currentUser, viewUser);
+            
+            const prevStatusRef = useRef(status);
+            useEffect(() => {
+                const now = new Date();
+                const timeString = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+                 
+                if ((status === 'alert' || status === 'critical') && prevStatusRef.current !== status) {
+                    const description = status === 'critical' ? APP_CONFIG.ui.history.logBurglary : APP_CONFIG.ui.history.logFall;
+                    const newLog = {
+                        id: generateUniqueId(),
+                        time: timeString,
+                        description: description,
+                        type: 'bathroom',
+                        dateLabel: 'วันนี้'
+                    };
+                    onAddLog(newLog);
+                }
+
+                if (prevStatusRef.current === 'critical' && status === 'normal') {
+                    const newLog = {
+                        id: generateUniqueId(),
+                        time: timeString,
+                        description: APP_CONFIG.ui.history.logHubCheck,
+                        type: 'safe',
+                        dateLabel: 'วันนี้'
+                    };
+                    onAddLog(newLog);
+                }
+
+                prevStatusRef.current = status;
+            }, [status, onAddLog]);
+
+            useEffect(() => {
+                if (status === 'normal') setActiveTab('home');
+            }, [status]);
+
+            useEffect(() => {
+                if (currentUser) setActiveTab('home');
+            }, [currentUser]);
+
+            const activeFeatures = useMemo(() => {
+                const baseFeatures = ['history', 'device', 'contact', 'criticalPolice', 'criticalHub'];
+                if (isSelf) {
+                    baseFeatures.push('criticalCaregiver');
+                } else {
+                    baseFeatures.push('criticalContactPatient');
+                }
+                if (isPremium) baseFeatures.push('burglary');
+                return baseFeatures;
+            }, [isPremium, isSelf]);
+
+            if (!currentUser || currentUser.trim() === '') {
+                return <LoginFeature onLogin={onLogin} />;
+            }
+
+            return (
+                <div className={cn("h-full w-full relative flex flex-col", THEME_CLASSES.bgSurface)}>
+                    <div className="flex-1 overflow-y-auto overflow-x-hidden relative scroll-smooth">
+                        {status === 'alert' ? (
+                            <AlertOverlay 
+                                isSelf={isSelf} 
+                                viewUser={viewUser} 
+                                currentUser={currentUser}
+                                caregiverUser={caregiverUser}
+                                patientPhone={patientPhone}
+                                caregiverPhone={caregiverPhone}
+                                onResolve={() => {
+                                    setStatus('normal');
+                                    const now = new Date();
+                                    const timeString = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+                                    const newLog = {
+                                        id: generateUniqueId(),
+                                        time: timeString,
+                                        description: APP_CONFIG.ui.history.logSafe(currentUser),
+                                        type: 'safe', 
+                                        dateLabel: 'วันนี้'
+                                    };
+                                    onAddLog(newLog);
+                                }}
+                                alertTime={logs[0] ? logs[0].time : ''}
+                                showCenterStatus={showCenterStatus}
+                                onShowCenterStatusChange={onShowCenterStatusChange}
+                            />
+                        ) : (
+                            <React.Fragment>
+                                {activeTab === 'home' && (
+                                    <HomeFeature 
+                                        viewUser={viewUser} 
+                                        onNavigate={setActiveTab} 
+                                        status={status}
+                                        isSelf={isSelf}
+                                        onActivateBurglary={() => setStatus('critical')}
+                                        activeFeatures={activeFeatures}
+                                        caregiverPhone={caregiverPhone}
+                                        patientPhone={patientPhone}
+                                        username={currentUser} 
+                                        latestLog={logs[0]}
+                                    />
+                                )}
+                                {activeTab === 'device' && <DeviceFeature devices={devices} setDevices={setDevices} />} 
+                                {activeTab === 'community' && <CommunityFeature />}
+                                {activeTab === 'history' && <HistoryFeature logs={logs} onBack={() => setActiveTab('home')} />}
+                                {activeTab === 'profile' && (
+                                    <ProfileFeature 
+                                        username={currentUser} 
+                                        patientPhone={patientPhone}
+                                        caregiverPhone={caregiverPhone}
+                                        setPatientPhone={setPatientPhone}
+                                        setCaregiverPhone={setCaregiverPhone}
+                                        isSelf={isSelf}
+                                        onLogout={onLogout}
+                                    />
+                                )}
+                                {activeTab === 'alert' && <div className="p-6 text-center text-slate-500 mt-20 flex flex-col items-center"><Bell size={48} className="text-slate-200 mb-4"/><p>ไม่มีการแจ้งเตือนใหม่</p></div>}
+                            </React.Fragment>
+                        )}
+                    </div>
+                    {status === 'normal' && <BottomNavBar activeTab={activeTab === 'history' ? 'home' : activeTab} onTabChange={setActiveTab} />}
+                </div>
+            );
+        };
+
+        /**
+         * ============================================================================
+         * SECTION 7: SIMULATOR WRAPPER (OUTER SHELL)
+         * ============================================================================
+         */
+
+        const SimulatorConsole = ({ 
+            caregiverUser, viewUser, status, caregiverPhone, patientPhone, isPremium, partners,
+            onCaregiverUserChange, onViewUserChange, onStatusChange, onCaregiverPhoneChange, onPatientPhoneChange, onPremiumChange, onPartnerCheckin,
+            onDetectUser 
+        }) => {
+            return (
+                <div className="space-y-6">
+                    <div><h2 className="text-xl font-bold text-white mb-1">{APP_CONFIG.ui.simulator.title}</h2><p className="text-xs text-slate-400">{APP_CONFIG.ui.simulator.subtitle}</p></div>
+                    <div className="space-y-4">
+                        {/* caregiver Group */}
+                        <div className="grid grid-cols-2 gap-2">
+                            <div>
+                                <label className={UI_STYLES.simulator.label}>{APP_CONFIG.ui.simulator.labelCurrentUser}</label>
+                                <input className={UI_STYLES.simulator.input} value={caregiverUser} onChange={e => onCaregiverUserChange(e.target.value)} placeholder={APP_CONFIG.ui.simulator.placeholderCurrentUser} />
+                            </div>
+                            <div>
+                                <label className={UI_STYLES.simulator.label}>{APP_CONFIG.ui.simulator.labelCaregiverPhone}</label>
+                                <input className={UI_STYLES.simulator.input} value={caregiverPhone} onChange={e => onCaregiverPhoneChange(e.target.value)} />
+                            </div>
+                        </div>
+
+                        {/* patient Group */}
+                        <div className="grid grid-cols-2 gap-2">
+                            <div>
+                                <label className={UI_STYLES.simulator.label}>{APP_CONFIG.ui.simulator.labelLookFor}</label>
+                                <input className={UI_STYLES.simulator.input} value={viewUser} onChange={e => onViewUserChange(e.target.value)} />
+                            </div>
+                            <div>
+                                <label className={UI_STYLES.simulator.label}>{APP_CONFIG.ui.simulator.labelPatientPhone}</label>
+                                <input className={UI_STYLES.simulator.input} value={patientPhone} onChange={e => onPatientPhoneChange(e.target.value)} />
+                            </div>
+                        </div>
+                    </div>
+                    <div className="border-t border-slate-700" />
+                    <div>
+                        <label className={UI_STYLES.simulator.sectionTitle}>{APP_CONFIG.ui.simulator.sectionPremium}</label>
+                        <div className="flex items-center gap-3">
+                            <input type="checkbox" id="burglaryToggle" checked={isPremium} onChange={(e) => onPremiumChange(e.target.checked)} className="w-5 h-5 rounded border-slate-700 bg-slate-900 text-[#84A98C] focus:ring-[#84A98C]" />
+                            <label htmlFor="burglaryToggle" className="text-sm text-white cursor-pointer select-none">{APP_CONFIG.ui.simulator.labelBurglaryToggle}</label>
+                        </div>
+                    </div>
+                    <div className="border-t border-slate-700" />
+                    <div>
+                        <label className={UI_STYLES.simulator.sectionTitle}>{APP_CONFIG.ui.simulator.sectionPartner}</label>
+                        <div className="grid grid-cols-2 gap-3">
+                            {partners.map((partner) => (
+                                <button key={partner} onClick={() => onPartnerCheckin(partner)} className={cn(UI_STYLES.simulator.buttonNormal, "bg-slate-800")}>{partner}</button>
+                            ))}
+                        </div>
+                    </div>
+                    <div className="border-t border-slate-700" />
+                    <div>
+                        <label className={UI_STYLES.simulator.sectionTitle}>{APP_CONFIG.ui.simulator.sectionDetect}</label>
+                        <div className="grid grid-cols-2 gap-3">
+                            <button onClick={() => onDetectUser(0)} className={cn(UI_STYLES.simulator.buttonNormal, "bg-slate-800")}>{APP_CONFIG.ui.simulator.btnDetect1}</button>
+                            <button onClick={() => onDetectUser(1)} className={cn(UI_STYLES.simulator.buttonNormal, "bg-slate-800")}>{APP_CONFIG.ui.simulator.btnDetect2}</button>
+                        </div>
+                    </div>
+                    <div className="border-t border-slate-700" />
+                    <div>
+                        <label className={UI_STYLES.simulator.sectionTitle}>{APP_CONFIG.ui.simulator.sectionStatus}</label>
+                        <div className="grid grid-cols-2 gap-3">
+                            <button onClick={() => onStatusChange('normal')} className={cn(UI_STYLES.simulator.buttonBase, status === 'normal' ? UI_STYLES.simulator.buttonActiveNormal : UI_STYLES.simulator.buttonNormal)}>{APP_CONFIG.ui.simulator.statusNormal}</button>
+                            <button onClick={() => onStatusChange('alert')} className={cn(UI_STYLES.simulator.buttonBase, status === 'alert' ? UI_STYLES.simulator.buttonActiveAlert : UI_STYLES.simulator.buttonNormal)}>{APP_CONFIG.ui.simulator.statusAlert}</button>
+                        </div>
+                        <div className="mt-3">
+                            <button onClick={() => onStatusChange('critical')} className={cn(UI_STYLES.simulator.buttonCritical, status === 'critical' ? UI_STYLES.simulator.buttonActiveCritical : UI_STYLES.simulator.buttonInactiveCritical)}>{APP_CONFIG.ui.simulator.statusCritical}</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        function App() {
+            const [simState, setSimState] = useState({ 
+                caregiverUser: 'ลูกหลาน', 
+                viewUser: 'คุณยาย', 
+                status: 'normal',
+                caregiverPhone: '0123456789',
+                patientPhone: '0987654321',
+                isPremium: false,
+                showCenterStatus: false 
+            });
+            const [isConfigOpen, setIsConfigOpen] = useState(false);
+            const [logs, setLogs] = useState(getInitialLogs);
+            const [devices, setDevices] = useState(MOCK_DEVICES);
+
+            // Global Alert Timer Management (System Source of Truth)
+            useEffect(() => {
+                let timer;
+                if (simState.status === 'alert') {
+                    timer = setTimeout(() => {
+                        setSimState(prev => ({ ...prev, showCenterStatus: true }));
+                    }, APP_CONFIG.timeouts.alertAutoResolve);
+                } else {
+                    setSimState(prev => ({ ...prev, showCenterStatus: false }));
+                }
+                return () => {
+                    if (timer) clearTimeout(timer);
+                };
+            }, [simState.status]);
+
+            const handleAddLog = (log) => {
+                const uniqueLog = { ...log, id: generateUniqueId() };
+                setLogs(prev => [uniqueLog, ...prev]);
+            };
+
+            const handlePartnerCheckin = (partnerName) => {
+                const now = new Date();
+                const timeString = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+                const newLog = {
+                    id: generateUniqueId(),
+                    time: timeString,
+                    description: APP_CONFIG.ui.history.logCheckin(partnerName),
+                    type: 'checkin',
+                    dateLabel: 'วันนี้'
+                };
+                handleAddLog(newLog);
+            };
+
+            const handleDetectUser = (deviceIndex) => {
+                const device = devices[deviceIndex];
+                if (device) {
+                    const now = new Date();
+                    const timeString = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+                    const newLog = {
+                        id: generateUniqueId(),
+                        time: timeString,
+                        description: APP_CONFIG.ui.history.logMovement(device.room),
+                        type: 'movement',
+                        dateLabel: 'วันนี้'
+                    };
+                    handleAddLog(newLog);
+                }
+            };
+
+            // Central Name Validation: Prevents caregiver name from being the same as viewUser
+            const validateCaregiverName = (name, currentPatient) => {
+                return name.trim() === currentPatient.trim() ? `${name.trim()}X` : name;
+            };
+
+            const consoleProps = {
+                ...simState,
+                onCaregiverUserChange: (v) => {
+                    const processed = validateCaregiverName(v, simState.viewUser);
+                    setSimState(s => ({...s, caregiverUser: processed}));
+                },
+                onViewUserChange: (v) => {
+                    const conflicting = simState.caregiverUser.trim() === v.trim();
+                    setSimState(s => ({
+                        ...s, 
+                        viewUser: v,
+                        caregiverUser: conflicting ? `${simState.caregiverUser}X` : simState.caregiverUser
+                    }));
+                },
+                onStatusChange: (v) => setSimState(s => ({...s, status: v})),
+                onCaregiverPhoneChange: (v) => setSimState(s => ({...s, caregiverPhone: v})),
+                onPatientPhoneChange: (v) => setSimState(s => ({...s, patientPhone: v})),
+                onPremiumChange: (v) => setSimState(s => ({...s, isPremium: v})),
+                partners: APP_CONFIG.partners,
+                onPartnerCheckin: handlePartnerCheckin,
+                onDetectUser: handleDetectUser
+            };
+
+            const handleLogin = (username) => {
+                const processed = validateCaregiverName(username, simState.viewUser);
+                setSimState(s => ({...s, caregiverUser: processed}));
+            };
+            const handleLogout = () => setSimState(s => ({...s, caregiverUser: ''}));
+
+            return (
+                <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 md:p-8 font-sans relative gap-4 md:gap-8 overflow-x-auto">
+                    <div className="hidden md:block w-80 bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-2xl text-slate-200 shrink-0">
+                        <SimulatorConsole {...consoleProps} />
+                    </div>
+
+                    <div className="md:hidden absolute top-4 right-4 z-40">
+                        <button onClick={() => setIsConfigOpen(true)} className="w-10 h-10 bg-slate-800 rounded-full flex items-center justify-center border border-slate-700 shadow-lg text-white hover:bg-slate-700"><Settings size={20} /></button>
+                    </div>
+
+                    {isConfigOpen && (
+                        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 md:hidden animate-in fade-in duration-200">
+                            <div className="bg-slate-800 w-full max-w-sm p-6 rounded-2xl relative border border-slate-700 shadow-2xl animate-in zoom-in-95 duration-200">
+                                <button onClick={() => setIsConfigOpen(false)} className="absolute top-4 right-4 text-slate-400 hover:text-white"><X size={20} /></button>
+                                <SimulatorConsole {...consoleProps} />
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Display Area for Two Phone Containers */}
+                    <div className="flex flex-col lg:flex-row gap-8 items-center justify-center py-4">
+                    
+                        {/* 1. Caregiver Phone Container */}
+                        <div className="flex flex-col items-center gap-4">
+                            <span className="text-white text-sm font-bold bg-indigo-600 px-4 py-1 rounded-full shadow-lg uppercase tracking-wider">Caregiver View</span>
+                            <div className="relative h-[800px] w-[400px] bg-black rounded-[3rem] border-8 border-slate-800 shadow-2xl overflow-hidden ring-4 ring-slate-900/50 shrink-0 scale-90 sm:scale-100">
+                                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-40 h-7 bg-black rounded-b-2xl z-50"></div>
+                                <div className="w-full h-full bg-[#FDFBF7] overflow-hidden">
+                                    <BaobaoAppContainer 
+                                        currentUser={simState.caregiverUser} 
+                                        caregiverUser={simState.caregiverUser}
+                                        viewUser={simState.viewUser} 
+                                        status={simState.status} 
+                                        setStatus={(s) => setSimState(prev => ({...prev, status: s}))}
+                                        caregiverPhone={simState.caregiverPhone}
+                                        patientPhone={simState.patientPhone}
+                                        setCaregiverPhone={(p) => setSimState(prev => ({...prev, caregiverPhone: p}))}
+                                        setPatientPhone={(p) => setSimState(prev => ({...prev, patientPhone: p}))}
+                                        isPremium={simState.isPremium}
+                                        onLogin={handleLogin}
+                                        onLogout={handleLogout}
+                                        logs={logs}
+                                        onAddLog={handleAddLog}
+                                        devices={devices}
+                                        setDevices={setDevices} 
+                                        showCenterStatus={simState.showCenterStatus}
+                                        onShowCenterStatusChange={(v) => setSimState(prev => ({...prev, showCenterStatus: v}))}
+                                    />
+                                </div>
+                                <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-32 h-1 bg-slate-900/20 rounded-full z-50 pointer-events-none"></div>
+                            </div>
+                        </div>
+
+                        {/* 2. Patient Phone Container */}
+                        <div className="flex flex-col items-center gap-4">
+                            <span className="text-white text-sm font-bold bg-rose-500 px-4 py-1 rounded-full shadow-lg uppercase tracking-wider">Patient View</span>
+                            <div className="relative h-[800px] w-[400px] bg-black rounded-[3rem] border-8 border-slate-800 shadow-2xl overflow-hidden ring-4 ring-slate-900/50 shrink-0 scale-90 sm:scale-100">
+                                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-40 h-7 bg-black rounded-b-2xl z-50"></div>
+                                <div className="w-full h-full bg-[#FDFBF7] overflow-hidden">
+                                    <BaobaoAppContainer 
+                                        currentUser={simState.viewUser} 
+                                        caregiverUser={simState.caregiverUser}
+                                        viewUser={simState.viewUser} 
+                                        status={simState.status} 
+                                        setStatus={(s) => setSimState(prev => ({...prev, status: s}))}
+                                        caregiverPhone={simState.caregiverPhone}
+                                        patientPhone={simState.patientPhone}
+                                        setCaregiverPhone={(p) => setSimState(prev => ({...prev, caregiverPhone: p}))}
+                                        setPatientPhone={(p) => setSimState(prev => ({...prev, patientPhone: p}))}
+                                        isPremium={simState.isPremium}
+                                        onLogin={() => {}} // Disabled
+                                        onLogout={() => {}} // Disabled
+                                        logs={logs}
+                                        onAddLog={handleAddLog}
+                                        devices={devices}
+                                        setDevices={setDevices} 
+                                        showCenterStatus={simState.showCenterStatus}
+                                        onShowCenterStatusChange={(v) => setSimState(prev => ({...prev, showCenterStatus: v}))}
+                                    />
+                                </div>
+                                <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-32 h-1 bg-slate-900/20 rounded-full z-50 pointer-events-none"></div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
